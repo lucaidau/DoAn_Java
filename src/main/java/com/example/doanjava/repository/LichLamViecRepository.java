@@ -11,6 +11,8 @@ import java.util.List;
 
 public interface LichLamViecRepository extends JpaRepository<LichLamViec, Long> {
     List<LichLamViec> findByNgayLamViecBetween(LocalDate tuNgay, LocalDate denNgay);
+    List<LichLamViec> findByBacSi_IdAndNgayLamViecBetweenOrderByNgayLamViecAscGioBatDauAsc(
+            Long bacSiId, LocalDate tuNgay, LocalDate denNgay);
 
     // Danh sách ca trong khoảng ngày, bacSiId = null thì lấy tất cả bác sĩ
     @Query("select c from LichLamViec c " +

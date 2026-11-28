@@ -286,6 +286,8 @@
             <span class="text-outline-variant">/</span>
             <span class="text-primary font-label-sm text-label-sm font-medium">Lịch hẹn của tôi</span>
           </nav>
+          <div th:if="${thanhCong != null}" class="mb-space-md rounded-xl bg-emerald-50 px-space-md py-space-sm text-emerald-700" th:text="${thanhCong}"></div>
+          <div th:if="${loi != null}" class="mb-space-md rounded-xl bg-red-50 px-space-md py-space-sm text-red-700" th:text="${loi}"></div>
           <!-- Page Header & Action -->
           <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-xl">
             <div class="flex flex-col gap-space-xs max-w-2xl">
@@ -445,9 +447,24 @@
                       </p>
                     </div>
                   </div>
-                  <div class="flex justify-end border-t border-surface-container pt-space-sm">
+                  <div class="flex flex-wrap items-center justify-between gap-space-sm border-t border-surface-container pt-space-sm">
+                    <span th:if="${lich.coTheChinhSua and !lich.coTheHuy}"
+                      class="font-body-sm text-body-sm text-on-surface-variant">
+                      Chỉ có thể hủy trước giờ khám ít nhất 12 tiếng.
+                    </span>
+                    <div class="flex flex-wrap justify-end gap-space-sm ml-auto">
+                      <a th:if="${lich.coTheChinhSua}"
+                        class="px-space-md py-space-sm border border-primary text-primary hover:bg-primary/5 rounded-xl font-label-md text-label-md"
+                        th:href="@{/patient/appointments/{id}/edit(id=${lich.id})}">Chỉnh sửa lịch hẹn</a>
+                      <form th:if="${lich.coTheHuy}" method="post"
+                        th:action="@{/patient/appointments/{id}/cancel(id=${lich.id})}"
+                        onsubmit="return confirm('Bạn có chắc chắn muốn hủy lịch hẹn này?');">
+                        <button type="submit"
+                          class="px-space-md py-space-sm bg-red-600 text-white hover:bg-red-700 rounded-xl font-label-md text-label-md">Hủy lịch hẹn</button>
+                      </form>
                     <a class="px-space-md py-space-sm bg-surface-container-low text-on-surface hover:bg-surface-container rounded-xl font-label-md text-label-md"
                       th:href="@{/patient/doctors}">Tìm bác sĩ khác</a>
+                    </div>
                   </div>
                 </div>
               </article>

@@ -4,15 +4,20 @@ import com.example.doanjava.entity.BacSi;
 import com.example.doanjava.entity.BenhNhan;
 import com.example.doanjava.entity.ChuyenKhoa;
 import com.example.doanjava.entity.LichHen;
+import com.example.doanjava.entity.LichLamViec;
 import com.example.doanjava.entity.TaiKhoan;
 import com.example.doanjava.repository.BenhNhanRepository;
 import com.example.doanjava.repository.LichHenCuaToiRepository;
+import com.example.doanjava.repository.LichLamViecRepository;
 import com.example.doanjava.repository.TaiKhoanRepository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -32,18 +37,100 @@ public class LichHenCuaToiService {
             Set.of("all-time", "this-month", "next-month", "last-month");
     private static final DateTimeFormatter DINH_DANG_NGAY =
             DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.forLanguageTag("vi-VN"));
+    private static final DateTimeFormatter DINH_DANG_GIO = DateTimeFormatter.ofPattern("HH:mm");
 
     private final LichHenCuaToiRepository lichHenRepository;
     private final TaiKhoanRepository taiKhoanRepository;
     private final BenhNhanRepository benhNhanRepository;
+    private final LichLamViecRepository lichLamViecRepository;
+    private final DatLichKhamService datLichKhamService;
 
     public LichHenCuaToiService(
             LichHenCuaToiRepository lichHenRepository,
             TaiKhoanRepository taiKhoanRepository,
-            BenhNhanRepository benhNhanRepository) {
+            BenhNhanRepository benhNhanRepository,
+            LichLamViecRepository lichLamViecRepository,
+            DatLichKhamService datLichKhamService) {
         this.lichHenRepository = lichHenRepository;
         this.taiKhoanRepository = taiKhoanRepository;
         this.benhNhanRepository = benhNhanRepository;
+        this.lichLamViecRepository = lichLamViecRepository;
+        this.datLichKhamService = datLichKhamService;
+    }
+
+    @Transactional
+    public void huyLichHen(Authentication authentication, Long lichHenId) {
+        BenhNhan benhNhan = benhNhanDangDangNhap(authentication);
+        LichHen lichHen = lichHenCuaBenhNhan(lichHenId, benhNhan.getId());
+        if (!"CHO_XAC_NHAN".equals(lichHen.getTrangThai())) {
+            throw new IllegalStateException("Chỉ có thể hủy lịch hẹn đang chờ xác nhận.");
+        }
+        if (!duDieuKienHuy(lichHen)) {
+            throw new IllegalStateException("Chỉ có thể hủy lịch hẹn trước giờ khám ít nhất 12 tiếng.");
+        }
+        if (lichHenRepository.huyNeuDangChoDuyet(lichHenId, benhNhan.getId()) == 0) {
+            throw new IllegalStateException("Lịch hẹn đã được duyệt hoặc không còn có thể hủy.");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public DuLieuChinhSua layDuLieuChinhSua(Authentication authentication, Long lichHenId) {
+        BenhNhan benhNhan = benhNhanDangDangNhap(authentication);
+        LichHen lichHen = lichHenCuaBenhNhan(lichHenId, benhNhan.getId());
+        kiemTraChoDuyet(lichHen);
+
+        BacSi bacSi = bacSiCuaLichHen(lichHen);
+        if (bacSi == null || bacSi.getId() == null) {
+            throw new IllegalStateException("Lịch hẹn chưa được gán bác sĩ nên không thể chỉnh sửa.");
+        }
+
+        List<LuaChonGio> luaChonGios = new ArrayList<>();
+        List<LichLamViec> lichLamViecs =
+                lichLamViecRepository.findByBacSi_IdAndNgayLamViecBetweenOrderByNgayLamViecAscGioBatDauAsc(
+                        bacSi.getId(), LocalDate.now(), LocalDate.now().plusMonths(6));
+        for (LichLamViec ca : lichLamViecs) {
+            Map<String, Object> duLieuCa = datLichKhamService.layCaKham(bacSi.getId(), ca.getId());
+            for (String khungGio : datLichKhamService.khungGioConTrong(duLieuCa, lichHenId)) {
+                String giaTri = ca.getId() + "|" + khungGio;
+                String nhan = DINH_DANG_NGAY.format(ca.getNgayLamViec())
+                        + " • " + Objects.toString(ca.getTenCa(), "Ca khám")
+                        + " • " + khungGio;
+                luaChonGios.add(new LuaChonGio(giaTri, nhan));
+            }
+        }
+        return new DuLieuChinhSua(lichHen, luaChonGios);
+    }
+
+    @Transactional
+    public void chinhSuaLichHen(Authentication authentication, Long lichHenId,
+                                Long lichLamViecId, String khungGio, String trieuChung) {
+        BenhNhan benhNhan = benhNhanDangDangNhap(authentication);
+        LichHen lichHen = lichHenCuaBenhNhan(lichHenId, benhNhan.getId());
+        kiemTraChoDuyet(lichHen);
+        if (trieuChung == null || trieuChung.isBlank()) {
+            throw new IllegalArgumentException("Vui lòng nhập lý do khám.");
+        }
+        String trieuChungDaTrim = trieuChung.trim();
+        if (trieuChungDaTrim.length() > 2000) {
+            throw new IllegalArgumentException("Lý do khám không được vượt quá 2.000 ký tự.");
+        }
+
+        BacSi bacSi = bacSiCuaLichHen(lichHen);
+        LichLamViec ca = lichLamViecRepository.findById(lichLamViecId)
+                .orElseThrow(() -> new IllegalArgumentException("Ca khám không tồn tại."));
+        if (bacSi == null || ca.getBacSi() == null
+                || !Objects.equals(bacSi.getId(), ca.getBacSi().getId())) {
+            throw new IllegalArgumentException("Ca khám phải thuộc bác sĩ hiện tại.");
+        }
+        Map<String, Object> duLieuCa = datLichKhamService.layCaKham(bacSi.getId(), ca.getId());
+        if (!datLichKhamService.khungGioConTrong(duLieuCa, lichHenId).contains(khungGio)) {
+            throw new IllegalArgumentException("Khung giờ vừa chọn không còn trống. Vui lòng chọn giờ khác.");
+        }
+
+        if (lichHenRepository.capNhatNeuDangChoDuyet(
+                lichHenId, benhNhan.getId(), ca, ca.getNgayLamViec(), khungGio, trieuChungDaTrim) == 0) {
+            throw new IllegalStateException("Lịch hẹn đã được duyệt hoặc không còn có thể chỉnh sửa.");
+        }
     }
 
     public DuLieuTrang layDuLieu(Authentication authentication, String search, String status,
@@ -211,7 +298,58 @@ public class LichHenCuaToiService {
                 tenPhong,
                 Objects.toString(lichHen.getTrieuChungBenh(), "Chưa có thông tin"),
                 nhanTrangThai,
-                mauTrangThai);
+                mauTrangThai,
+                "CHO_XAC_NHAN".equals(trangThai),
+                "CHO_XAC_NHAN".equals(trangThai) && duDieuKienHuy(lichHen));
+    }
+
+    private BenhNhan benhNhanDangDangNhap(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication.getAuthorities().stream()
+                .noneMatch(quyen -> "ROLE_BENH_NHAN".equals(quyen.getAuthority()))) {
+            throw new AccessDeniedException("Bạn cần đăng nhập bằng tài khoản bệnh nhân.");
+        }
+        TaiKhoan taiKhoan = taiKhoanRepository.findByTenDangNhapIgnoreCase(authentication.getName())
+                .orElseThrow(() -> new IllegalStateException("Không tìm thấy tài khoản bệnh nhân."));
+        return benhNhanRepository.findFirstByTaiKhoanId(taiKhoan.getId())
+                .orElseThrow(() -> new IllegalStateException("Tài khoản chưa có hồ sơ bệnh nhân."));
+    }
+
+    private LichHen lichHenCuaBenhNhan(Long lichHenId, Long benhNhanId) {
+        LichHen lichHen = lichHenRepository.findById(lichHenId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lịch hẹn."));
+        if (lichHen.getBenhNhan() == null || !benhNhanId.equals(lichHen.getBenhNhan().getId())) {
+            throw new AccessDeniedException("Bạn không có quyền cập nhật lịch hẹn này.");
+        }
+        return lichHen;
+    }
+
+    private BacSi bacSiCuaLichHen(LichHen lichHen) {
+        return lichHen.getBacSi() != null ? lichHen.getBacSi()
+                : lichHen.getLichLamViec() == null ? null : lichHen.getLichLamViec().getBacSi();
+    }
+
+    private void kiemTraChoDuyet(LichHen lichHen) {
+        if (!"CHO_XAC_NHAN".equals(lichHen.getTrangThai())) {
+            throw new IllegalStateException("Chỉ có thể chỉnh sửa lịch hẹn đang chờ xác nhận.");
+        }
+    }
+
+    private boolean duDieuKienHuy(LichHen lichHen) {
+        try {
+            if (lichHen.getNgayKham() == null || lichHen.getKhungGioKham() == null) {
+                return false;
+            }
+            String[] gio = lichHen.getKhungGioKham().trim().split("\\s*-\\s*");
+            if (gio.length != 2) {
+                return false;
+            }
+            LocalDateTime batDau = LocalDateTime.of(
+                    lichHen.getNgayKham(), LocalTime.parse(gio[0], DINH_DANG_GIO));
+            return !batDau.isBefore(LocalDateTime.now().plusHours(12));
+        } catch (RuntimeException ex) {
+            return false;
+        }
     }
 
     private String tenPhong(LichHen lichHen) {
@@ -258,7 +396,14 @@ public class LichHenCuaToiService {
 
     public record LichHenHienThi(Long id, String maLichHen, String tenBacSi, String tenChuyenKhoa,
                                  String ngayKham, String khungGioKham, String tenPhong,
-                                 String trieuChung, String nhanTrangThai, String mauTrangThai) {
+                                 String trieuChung, String nhanTrangThai, String mauTrangThai,
+                                 boolean coTheChinhSua, boolean coTheHuy) {
+    }
+
+    public record LuaChonGio(String giaTri, String nhan) {
+    }
+
+    public record DuLieuChinhSua(LichHen lichHen, List<LuaChonGio> luaChonGios) {
     }
 
     public record DuLieuTrang(BenhNhan benhNhan, List<LichHenHienThi> lichHens,

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chỉnh sửa lịch hẹn | CareHealth</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <main class="mx-auto max-w-3xl px-4 py-10">
+    <a class="text-sm font-medium text-blue-700 hover:underline" th:href="@{/patient/appointments}">
+      ← Quay lại danh sách lịch hẹn
+    </a>
+    <section class="mt-5 rounded-2xl bg-white p-6 shadow-sm sm:p-8">
+      <h1 class="text-2xl font-bold">Chỉnh sửa lịch hẹn</h1>
+      <p class="mt-2 text-sm text-slate-600">
+        Bạn có thể đổi thời gian hoặc cập nhật lý do khám khi lịch hẹn còn chờ xác nhận.
+      </p>
+      <div th:if="${loi != null}" class="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" th:text="${loi}"></div>
+
+      <div class="mt-6 rounded-xl bg-slate-50 p-4 text-sm">
+        <p><span class="font-semibold">Mã lịch:</span> LH-<span th:text="${lich.id}"></span></p>
+        <p class="mt-1"><span class="font-semibold">Bác sĩ:</span>
+          <span th:text="${lich.bacSi != null ? lich.bacSi.hoTen : lich.lichLamViec.bacSi.hoTen}"></span>
+        </p>
+      </div>
+
+      <form class="mt-6 space-y-5" method="post"
+        th:action="@{/patient/appointments/{id}/edit(id=${lich.id})}">
+        <div>
+          <label class="mb-2 block text-sm font-semibold" for="luaChonGio">Ngày và giờ khám</label>
+          <select class="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm focus:border-blue-600 focus:outline-none"
+            id="luaChonGio" name="luaChonGio" required>
+            <option value="">Chọn ngày và khung giờ</option>
+            <option th:each="luaChon : ${luaChonGios}" th:value="${luaChon.giaTri}"
+              th:text="${luaChon.nhan}" th:selected="${luaChon.giaTri == luaChonHienTai}"></option>
+          </select>
+          <p th:if="${#lists.isEmpty(luaChonGios)}" class="mt-2 text-sm text-red-600">
+            Hiện không còn ca khám phù hợp để đổi lịch.
+          </p>
+        </div>
+        <div>
+          <label class="mb-2 block text-sm font-semibold" for="trieuChung">Lý do khám / triệu chứng</label>
+          <textarea class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm focus:border-blue-600 focus:outline-none"
+            id="trieuChung" name="trieuChung" rows="4" maxlength="2000" required
+            th:text="${lich.trieuChungBenh}"></textarea>
+        </div>
+        <div class="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-5">
+          <a class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold hover:bg-slate-50"
+            th:href="@{/patient/appointments}">Đóng</a>
+          <button class="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+            type="submit" th:disabled="${#lists.isEmpty(luaChonGios)}">Lưu thay đổi</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
