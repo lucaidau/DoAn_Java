@@ -19,6 +19,7 @@
     </script>
 </head>
 <body class="bg-background font-body-md text-on-surface min-h-screen">
+<div th:replace="~{fragments/ChatWidget :: chatWidget}"></div>
 <aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
     <div class="flex flex-col">
         <div class="h-16 flex items-center gap-3 px-space-lg">
@@ -205,7 +206,7 @@
                                     <div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-confirmed/10 text-status-confirmed font-label-sm text-label-sm font-semibold">
                                                 <span class="w-2 h-2 rounded-full bg-status-confirmed animate-pulse">
                                                 </span>
-                                        <span th:text="${lich.trangThai}">
+                                        <span th:text="${lich.trangThai == 'QUA_HAN' ? 'Quá hạn' : lich.trangThai}">
                                                     Đã xác nhận - Chờ vào khám
                                                 </span>
                                     </div>
@@ -269,10 +270,13 @@
                                 </button>
                             </form>
                             <form method="post" th:action="@{/lichhen/{id}/batdaukham(id=${lich.id})}" th:if="${lich.trangThai == 'DA_XAC_NHAN'}">
-                                <button class="flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all shadow-md hover:shadow-lg active:scale-95" type="submit">
+                                <button class="flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-semibold transition-all shadow-md hover:shadow-lg active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed" type="submit" th:disabled="${!coTheBatDauKham}">
                                     Bắt đầu khám
                                 </button>
                             </form>
+                            <p class="text-amber-800 bg-amber-50 rounded-lg px-3 py-2 text-sm" th:if="${lich.trangThai == 'DA_XAC_NHAN' and !coTheBatDauKham}">
+                                Chưa thể khám bệnh vì chưa tới khung giờ tiếp nhận của lịch hẹn.
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -395,6 +399,14 @@
                             </div>
                             <!-- Attachments Section -->
                         </div>
+                        <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-sm"
+                             th:if="${lich.trangThai == 'DA_KHAM'}">
+                            <h2 class="font-headline-sm text-headline-sm text-on-surface">Ghi chú bác sĩ sau khám</h2>
+                            <p class="font-body-md text-body-md text-on-surface whitespace-pre-wrap"
+                               th:text="${hoSo != null and hoSo.loiDanBacSi != null and !#strings.isEmpty(hoSo.loiDanBacSi) ? hoSo.loiDanBacSi : 'Chưa có ghi chú bác sĩ.'}">
+                                Chưa có ghi chú bác sĩ.
+                            </p>
+                        </div>
                         <!-- Card 3: Lịch sử khám tại CareHealth -->
                         <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
                             <div class="flex items-center justify-between">
@@ -421,9 +433,10 @@
                                                 <span class="font-label-md text-label-md font-semibold" th:text="${#temporals.format(ls.lichHen.ngayKham, 'dd/MM/yyyy')}">
                                                     -- ngày khám --
                                                 </span>
-                                        <span class="font-body-sm text-body-sm text-on-surface-variant" th:text="${ls.lichHen.bacSi.hoTen + ' • ' + ls.lichHen.bacSi.chuyenKhoa.tenChuyenKhoa}">
-                                                    -- bác sĩ --
-                                                </span>
+                                        <span class="font-body-sm text-body-sm text-on-surface-variant"
+                                              th:text="${(ls.lichHen?.bacSi?.hoTen ?: 'Chưa rõ bác sĩ') + ' • ' + (ls.lichHen?.bacSi?.chuyenKhoa?.tenChuyenKhoa ?: 'Chưa rõ chuyên khoa')}">
+                                            -- bác sĩ --
+                                        </span>
                                     </div>
                                     <div class="p-space-md rounded-xl bg-surface-container-low flex flex-col gap-1.5">
                                         <a class="text-primary font-semibold hover:underline" th:href="@{/lichhen/{id}(id=${ls.lichHen.id},fromLichId=${fromLichId != null ? fromLichId : lich.id})}">
@@ -661,7 +674,7 @@
                         <!-- Major Primary CTA Button -->
                         <div class="flex flex-col gap-2">
                             <form method="post" th:action="@{/lichhen/{id}/batdaukham(id=${lich.id})}" th:if="${lich.trangThai == 'DA_XAC_NHAN'}">
-                                <button class="w-full py-4 px-6 rounded-xl bg-primary hover:bg-primary-container active:scale-[0.99] text-on-primary font-label-md text-label-md font-bold flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transition-all" type="submit">
+                                <button class="w-full py-4 px-6 rounded-xl bg-primary hover:bg-primary-container active:scale-[0.99] text-on-primary font-label-md text-label-md font-bold flex items-center justify-center gap-3 shadow-lg hover:shadow-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed" type="submit" th:disabled="${!coTheBatDauKham}">
                                     Bắt đầu khám
                                 </button>
                             </form>

@@ -19,6 +19,7 @@
     </script>
 </head>
 <body class="bg-background font-body-md text-on-surface min-h-screen">
+<div th:replace="~{fragments/ChatWidget :: chatWidget}"></div>
 <aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
     <div class="flex flex-col">
         <div class="h-16 flex items-center gap-3 px-space-lg">
@@ -359,6 +360,10 @@
                                             Đã khám
                                         </span>
                             </a>
+                            <a class="px-3.5 py-1.5 rounded-lg font-label-md text-label-md whitespace-nowrap transition-colors flex items-center gap-1.5" th:classappend="${status == 'QUA_HAN'} ? 'bg-primary text-on-primary shadow-sm' : 'bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant'" th:href="@{/lichhen(search=${search},status='QUA_HAN',period=${period},tuNgay=${tuNgay},denNgay=${denNgay})}">
+                                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                                <span th:text="|Quá hạn (${quaHan})|">Quá hạn</span>
+                            </a>
                         </div>
                         <div class="shrink-0">
                             <a th:href="@{/lichhen/xuat(
@@ -405,6 +410,9 @@
                                 </option>
                                 <option th:selected="${status == 'DA_KHAM'}" value="DA_KHAM">
                                     Đã khám
+                                </option>
+                                <option th:selected="${status == 'QUA_HAN'}" value="QUA_HAN">
+                                    Quá hạn
                                 </option>
                                 <option th:selected="${status == 'DA_HUY'}" value="DA_HUY">
                                     Đã hủy
@@ -507,8 +515,8 @@
                                 <!-- Trạng thái -->
                                 <td class="py-space-md px-space-md">
                                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm font-medium"
-                                          th:classappend="${lich.trangThai == 'CHO_XAC_NHAN' ? 'bg-primary-fixed text-primary' : (lich.trangThai == 'DA_XAC_NHAN' ? 'bg-secondary-fixed text-secondary' : (lich.trangThai == 'DANG_KHAM' ? 'bg-amber-100 text-amber-800' : (lich.trangThai == 'DA_KHAM' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700')))}"
-                                          th:text="${lich.trangThai == 'CHO_XAC_NHAN' ? 'Chờ xác nhận': (lich.trangThai == 'DA_XAC_NHAN' ? 'Đã duyệt' : (lich.trangThai == 'DANG_KHAM' ? 'Đang khám' : (lich.trangThai == 'DA_KHAM' ? 'Đã khám' : 'Đã hủy')))}">
+                                          th:classappend="${lich.trangThai == 'CHO_XAC_NHAN' ? 'bg-primary-fixed text-primary' : (lich.trangThai == 'DA_XAC_NHAN' ? 'bg-secondary-fixed text-secondary' : (lich.trangThai == 'DANG_KHAM' ? 'bg-amber-100 text-amber-800' : (lich.trangThai == 'DA_KHAM' ? 'bg-emerald-100 text-emerald-800' : (lich.trangThai == 'QUA_HAN' ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'))))}"
+                                          th:text="${lich.trangThai == 'CHO_XAC_NHAN' ? 'Chờ xác nhận': (lich.trangThai == 'DA_XAC_NHAN' ? 'Đã duyệt' : (lich.trangThai == 'DANG_KHAM' ? 'Đang khám' : (lich.trangThai == 'DA_KHAM' ? 'Đã khám' : (lich.trangThai == 'QUA_HAN' ? 'Quá hạn' : 'Đã hủy'))))}">
                                         Chờ xác nhận
                                     </span>
                                 </td>
