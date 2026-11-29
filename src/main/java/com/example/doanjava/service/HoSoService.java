@@ -5,16 +5,20 @@ import com.example.doanjava.dto.CapNhatHoSoBenhNhan;
 
 import com.example.doanjava.entity.BacSi;
 import com.example.doanjava.entity.BenhNhan;
+import com.example.doanjava.entity.ChuyenKhoa;
 import com.example.doanjava.entity.TaiKhoan;
 
 import com.example.doanjava.repository.BacSiRepository;
 import com.example.doanjava.repository.BenhNhanRepository;
+import com.example.doanjava.repository.ChuyenKhoaRepository;
 import com.example.doanjava.repository.TaiKhoanRepository;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Sort;
 
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -26,10 +30,13 @@ public class HoSoService {
 
     private final BacSiRepository bacSiRepository;
 
+    private final ChuyenKhoaRepository chuyenKhoaRepository;
+
     public HoSoService(
             TaiKhoanRepository taiKhoanRepository,
             BenhNhanRepository benhNhanRepository,
-            BacSiRepository bacSiRepository
+            BacSiRepository bacSiRepository,
+            ChuyenKhoaRepository chuyenKhoaRepository
     ) {
 
         this.taiKhoanRepository = taiKhoanRepository;
@@ -37,6 +44,8 @@ public class HoSoService {
         this.benhNhanRepository = benhNhanRepository;
 
         this.bacSiRepository = bacSiRepository;
+
+        this.chuyenKhoaRepository = chuyenKhoaRepository;
     }
 
     // LẤY THÔNG TIN TÀI KHOẢN ĐANG ĐĂNG NHẬP
@@ -99,6 +108,13 @@ public class HoSoService {
                                 "Chưa có hồ sơ bác sĩ"
                         )
                 );
+    }
+
+    @Transactional(readOnly = true)
+    public List<ChuyenKhoa> layDanhSachChuyenKhoa() {
+        return chuyenKhoaRepository.findAll(
+                Sort.by(Sort.Direction.ASC, "tenChuyenKhoa")
+        );
     }
 
     // CẬP NHẬT HỒ SƠ BỆNH NHÂN
@@ -268,6 +284,7 @@ public class HoSoService {
             Authentication authentication,
             String hoTen,
             String hocHamHocVi,
+            Long chuyenKhoaId,
             Integer soNamKinhNghiem,
             String gioiThieu
     ) {
@@ -294,6 +311,12 @@ public class HoSoService {
             );
         }
 
+        if (hocHamHocVi == null || hocHamHocVi.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Học hàm / học vị không được để trống"
+            );
+        }
+
         if (soNamKinhNghiem == null
                 || soNamKinhNghiem < 0
                 || soNamKinhNghiem > 80) {
@@ -303,15 +326,28 @@ public class HoSoService {
             );
         }
 
+        if (chuyenKhoaId == null) {
+            throw new IllegalArgumentException(
+                    "Vui lòng chọn chuyên khoa"
+            );
+        }
+
+        ChuyenKhoa chuyenKhoa = chuyenKhoaRepository.findById(chuyenKhoaId)
+                .orElseThrow(
+                        () -> new IllegalArgumentException(
+                                "Chuyên khoa không tồn tại"
+                        )
+                );
+
         bacSi.setHoTen(
                 hoTen.trim()
         );
 
         bacSi.setHocHamHocVi(
-                hocHamHocVi == null
-                        ? ""
-                        : hocHamHocVi.trim()
+                hocHamHocVi.trim()
         );
+
+        bacSi.setChuyenKhoa(chuyenKhoa);
 
         bacSi.setSoNamKinhNghiem(
                 soNamKinhNghiem
