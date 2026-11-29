@@ -316,9 +316,86 @@
 
         function openTaoCaModal() {
             taoCaModal.querySelector('form').reset();
+            capNhatRangBuocThu();
             locPhongTheoBacSi();
             taoCaModal.style.display = 'flex';
         }
+
+        const inputTuNgay = document.getElementById('caTuNgay');
+        const inputDenNgay = document.getElementById('caDenNgay');
+        const checkboxesThu = Array.from(document.querySelectorAll('#taoCaModal input[name="thu"]'));
+
+        function parseNgayLocal(giaTri) {
+            if (!giaTri) return null;
+            const parts = giaTri.split('-').map(Number);
+            if (parts.length !== 3) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        // Quy đổi JS getDay() (0=CN, 1=T2..6=T7) -> value form (1=T2..7=CN)
+        function layMaThu(dateObj) {
+            const d = dateObj.getDay();
+            return d === 0 ? 7 : d;
+        }
+
+        function capNhatRangBuocThu() {
+            const tu = parseNgayLocal(inputTuNgay.value);
+            const den = parseNgayLocal(inputDenNgay.value);
+
+            if (!tu || !den || den < tu) {
+                checkboxesThu.forEach(cb => {
+                    cb.disabled = false;
+                    const nhan = cb.nextElementSibling;
+                    if (nhan) {
+                        nhan.classList.remove('opacity-40', 'cursor-not-allowed');
+                    }
+                });
+                return;
+            }
+
+            const soNgay = Math.floor((den - tu) / (1000 * 60 * 60 * 24)) + 1;
+            const tapThuHopLe = new Set();
+
+            if (soNgay >= 7) {
+                for (let i = 1; i <= 7; i++) tapThuHopLe.add(i);
+            } else {
+                const cur = new Date(tu.getTime());
+                while (cur <= den) {
+                    tapThuHopLe.add(layMaThu(cur));
+                    cur.setDate(cur.getDate() + 1);
+                }
+            }
+
+            checkboxesThu.forEach(cb => {
+                const ma = Number(cb.value);
+                const hopLe = tapThuHopLe.has(ma);
+                cb.disabled = !hopLe;
+                if (!hopLe) {
+                    cb.checked = false;
+                }
+                const nhan = cb.nextElementSibling;
+                if (nhan) {
+                    nhan.classList.toggle('opacity-40', !hopLe);
+                    nhan.classList.toggle('cursor-not-allowed', !hopLe);
+                }
+            });
+
+            const daChonHopLe = checkboxesThu.some(cb => !cb.disabled && cb.checked);
+            if (!daChonHopLe) {
+                const dauTien = checkboxesThu.find(cb => !cb.disabled);
+                if (dauTien) dauTien.checked = true;
+            }
+        }
+
+        inputTuNgay.addEventListener('change', function () {
+            if (inputDenNgay.value && inputTuNgay.value > inputDenNgay.value) {
+                inputDenNgay.value = inputTuNgay.value;
+            }
+            inputDenNgay.min = inputTuNgay.value || inputTuNgay.min;
+            capNhatRangBuocThu();
+        });
+
+        inputDenNgay.addEventListener('change', capNhatRangBuocThu);
 
         function closeTaoCaModal() {
             taoCaModal.style.display = 'none';
