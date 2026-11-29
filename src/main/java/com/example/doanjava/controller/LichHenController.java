@@ -25,6 +25,7 @@ public class LichHenController {
     // -- Hiển thị danh sách và xử lý bộ lọc bằng tham số GET --
     @GetMapping("/lichhen")
     public String danhSach(@RequestParam(defaultValue = "") String search, @RequestParam(defaultValue = "ALL") String status, @RequestParam(defaultValue = "ALL") String period, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay, @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay, @RequestParam(defaultValue = "1") int page, Model model) {
+        service.capNhatLichHenQuaHan();
         LocalDate homNay = LocalDate.now();
         switch (period.toUpperCase(Locale.ROOT)) {
             case "TODAY" -> { tuNgay = homNay; denNgay = homNay; }
@@ -50,6 +51,7 @@ public class LichHenController {
         long daDuyet = service.thongKe("DA_XAC_NHAN");
         long dangKham = service.thongKe("DANG_KHAM");
         long daKham = service.thongKe("DA_KHAM");
+        long quaHan = service.thongKe("QUA_HAN");
         model.addAttribute("ds", ds);
         model.addAttribute("ngayHienTai", homNay);
         model.addAttribute("search", search);
@@ -63,6 +65,7 @@ public class LichHenController {
         model.addAttribute("daDuyet", daDuyet);
         model.addAttribute("dangKham", dangKham);
         model.addAttribute("daKham", daKham);
+        model.addAttribute("quaHan", quaHan);
         model.addAttribute("tiLeHoanThanh", tongTatCa == 0 ? 0 : Math.round(daKham * 100.0 / tongTatCa));
         model.addAttribute("trangHienTai", ds.getNumber() + 1);
         model.addAttribute("tongTrang", ds.getTotalPages());
@@ -111,6 +114,7 @@ public class LichHenController {
             lich = service.chiTietXemLichSu(id, null);
         }
         model.addAttribute("lich", lich);
+        model.addAttribute("coTheBatDauKham", "DA_XAC_NHAN".equals(lich.getTrangThai()) && !service.chuaDenKhungGio(lich));
         model.addAttribute("hoSo", service.hoSo(id).orElse(null));
         model.addAttribute("tuoi", lich.getBenhNhan().getNgaySinh() == null ? null : Math.max(0, Period.between(lich.getBenhNhan().getNgaySinh(), LocalDate.now()).getYears()));
         model.addAttribute("lichSuKhams", service.lichSuKhamTheoBenhNhan(lich.getBenhNhan().getId(), id));
@@ -128,6 +132,9 @@ public class LichHenController {
             if (ketQua == LichHenService.KetQuaDoiTrangThai.TU_DONG_HUY_QUA_HAN) {
                 session.setAttribute("lichHenBiHuyQuaHanId", id);
                 flash.addFlashAttribute("loi", "Lịch hẹn không thể duyệt vì quá khung giờ khám.");
+            }
+            else if (ketQua == LichHenService.KetQuaDoiTrangThai.TU_DONG_QUA_HAN) {
+                flash.addFlashAttribute("loi", "Lịch hẹn đã quá hạn; không thể tiến hành khám.");
             }
             else {
                 flash.addFlashAttribute("thanhCong", "Cập nhật trạng thái thành công");
@@ -151,9 +158,16 @@ public class LichHenController {
     }
 
     @GetMapping("/lichhen/{id}/khambenh")
-    public String khamBenh(@PathVariable Long id, Model model) {
+    public String khamBenh(@PathVariable Long id, Model model, RedirectAttributes flash) {
         LichHen lich = service.chiTiet(id);
-        if (!List.of("DANG_KHAM", "DA_KHAM").contains(lich.getTrangThai())) return "redirect:/lichhen/" + id;
+        if (!List.of("DANG_KHAM", "DA_KHAM").contains(lich.getTrangThai())) {
+            if ("DA_XAC_NHAN".equals(lich.getTrangThai()) && service.chuaDenKhungGio(lich)) {
+                flash.addFlashAttribute("loi", "Chưa thể khám bệnh vì chưa tới khung giờ tiếp nhận của lịch hẹn.");
+            } else if ("QUA_HAN".equals(lich.getTrangThai())) {
+                flash.addFlashAttribute("loi", "Lịch hẹn đã quá hạn; không thể tiến hành khám.");
+            }
+            return "redirect:/lichhen/" + id;
+        }
         HoSoBenhAn hoSo = service.hoSo(id).orElse(null);
         model.addAttribute("lich", lich);
         model.addAttribute("hoSo", hoSo);
@@ -221,6 +235,7 @@ public class LichHenController {
             @RequestParam(defaultValue = "ALL") String period,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tuNgay,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate denNgay) {
+        service.capNhatLichHenQuaHan();
         LocalDate homNay = LocalDate.now();
         switch (period.toUpperCase(Locale.ROOT)) {
             case "TODAY" -> {
