@@ -214,11 +214,6 @@
                         </div>
                         <!-- Quick Action Shortcuts -->
                         <div class="flex items-center gap-space-sm self-start md:self-auto shrink-0">
-                            <a class="inline-flex items-center gap-2 px-space-md py-2.5 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container-high transition-colors shadow-sm font-label-md text-label-md" rel="noopener" target="_blank" th:href="@{/bac-si/{id}(id=${bacSi.id})}" th:if="${bacSi != null}">
-                                <span class="material-symbols-outlined text-[18px] text-primary">visibility</span>
-                                <span>Xem trang công khai</span>
-                                <span class="material-symbols-outlined text-[14px] text-on-surface-variant">open_in_new</span>
-                            </a>
                             <button class="inline-flex items-center gap-2 px-space-lg py-2.5 rounded-xl bg-primary text-on-primary hover:bg-primary-container transition-all shadow-sm font-label-md text-label-md font-medium" form="profileForm" id="btnSaveTop" type="submit">
                                 <span class="material-symbols-outlined text-[18px]">save</span>
                                 <span>Lưu thay đổi</span>
@@ -249,10 +244,11 @@
                                         <span>Đã thẩm định Bộ Y Tế</span>
                                     </span>
                                 </div>
-                                <p class="font-body-md text-body-md text-on-surface-variant flex items-center gap-1.5 mt-1">
+                                <a class="font-body-md text-body-md text-on-surface-variant flex items-center gap-1.5 mt-1 hover:text-primary transition-colors" href="https://www.google.com/maps/search/?api=1&amp;query=University+Medical+Center+Ho+Chi+Minh+City%2C+215+Hong+Bang%2C+District+5%2C+Ho+Chi+Minh+City" rel="noopener noreferrer" target="_blank" title="Mở địa chỉ bệnh viện trên Google Maps">
                                     <span class="material-symbols-outlined text-[18px] text-primary shrink-0">cardiology</span>
-                                    <span>Khoa Tim Mạch Can Thiệp — Bệnh Viện Đại Học Y Dược TP.HCM</span>
-                                </p>
+                                    <span th:text="${bacSi.chuyenKhoa != null ? 'Khoa ' + bacSi.chuyenKhoa.tenChuyenKhoa : 'Chưa cập nhật chuyên khoa'}">Chuyên khoa bác sĩ</span>
+                                    <span aria-hidden="true">— Bệnh Viện Đại Học Y Dược TP.HCM</span>
+                                </a>
                                 <div class="flex items-center gap-2 mt-2">
                                     <span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded-md">
                                         <span class="material-symbols-outlined text-[14px]">badge</span>
@@ -348,38 +344,16 @@
                                         <label class="font-label-md text-label-md text-on-surface font-medium">
                                             Học hàm / Học vị <span class="text-error">*</span>
                                         </label>
-                                        <div class="relative">
-                                            <select class="w-full appearance-none px-3.5 py-2.5 rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary pr-9 cursor-pointer transition-all" name="hocHamHocVi">
-                                                <option selected th:if="${bacSi.hocHamHocVi != null and !#lists.contains({'Bác sĩ Chuyên khoa II', 'Tiến sĩ, Bác sĩ', 'Phó Giáo sư, Tiến sĩ', 'Bác sĩ Chuyên khoa I', 'Thạc sĩ, Bác sĩ'}, bacSi.hocHamHocVi)}" th:text="${bacSi.hocHamHocVi}" th:value="${bacSi.hocHamHocVi}"></option>
-                                                <option th:selected="${bacSi.hocHamHocVi == 'Bác sĩ Chuyên khoa II'}" value="Bác sĩ Chuyên khoa II">
-                                                    Bác sĩ Chuyên khoa II
-                                                </option>
-                                                <option th:selected="${bacSi.hocHamHocVi == 'Tiến sĩ, Bác sĩ'}" value="Tiến sĩ, Bác sĩ">
-                                                    Tiến sĩ, Bác sĩ
-                                                </option>
-                                                <option th:selected="${bacSi.hocHamHocVi == 'Phó Giáo sư, Tiến sĩ'}" value="Phó Giáo sư, Tiến sĩ">
-                                                    Phó Giáo sư, Tiến sĩ
-                                                </option>
-                                                <option th:selected="${bacSi.hocHamHocVi == 'Bác sĩ Chuyên khoa I'}" value="Bác sĩ Chuyên khoa I">
-                                                    Bác sĩ Chuyên khoa I
-                                                </option>
-                                                <option th:selected="${bacSi.hocHamHocVi == 'Thạc sĩ, Bác sĩ'}" value="Thạc sĩ, Bác sĩ">
-                                                    Thạc sĩ, Bác sĩ
-                                                </option>
-                                            </select>
-                                            <span class="material-symbols-outlined absolute right-3 top-3 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
-                                        </div>
+                                        <input class="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary transition-all" maxlength="255" name="hocHamHocVi" required th:value="${bacSi.hocHamHocVi}" type="text">
                                     </div>
                                     <div class="flex flex-col gap-1.5">
                                         <label class="font-label-md text-label-md text-on-surface font-medium">
                                             Chuyên khoa chính <span class="text-error">*</span>
                                         </label>
                                         <div class="relative">
-                                            <select class="w-full appearance-none px-3.5 py-2.5 rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary pr-9 cursor-pointer transition-all">
-                                                <option selected value="timmach">Tim Mạch Can Thiệp</option>
-                                                <option value="noitimmach">Nội Tim Mạch &amp; Tăng Huyết Áp</option>
-                                                <option value="nhiphoc">Rối loạn nhịp &amp; Điện sinh lý</option>
-                                                <option value="machmau">Phẫu thuật Lồng ngực - Mạch máu</option>
+                                            <select class="w-full appearance-none px-3.5 py-2.5 rounded-xl bg-surface-container-low text-on-surface font-body-md text-body-md focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary pr-9 cursor-pointer transition-all" name="chuyenKhoaId" required>
+                                                <option disabled th:selected="${bacSi.chuyenKhoa == null}" value="">Chọn chuyên khoa</option>
+                                                <option th:each="chuyenKhoa : ${dsChuyenKhoa}" th:selected="${bacSi.chuyenKhoa != null and bacSi.chuyenKhoa.id == chuyenKhoa.id}" th:text="${chuyenKhoa.tenChuyenKhoa}" th:value="${chuyenKhoa.id}"></option>
                                             </select>
                                             <span class="material-symbols-outlined absolute right-3 top-3 text-[18px] text-on-surface-variant pointer-events-none">expand_more</span>
                                         </div>
@@ -485,106 +459,7 @@
                                 </div>
                             </div>
 
-                            <!-- Section 3: Quá trình đào tạo & Bằng cấp -->
-                            <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-2">
-                                        <span class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-medium">
-                                            <span class="material-symbols-outlined text-[20px]">school</span>
-                                        </span>
-                                        <div class="flex flex-col">
-                                            <h3 class="font-headline-sm text-headline-sm text-on-surface">Học Vấn &amp; Chứng Chỉ Sau Đại Học</h3>
-                                            <span class="font-body-sm text-body-sm text-on-surface-variant">Văn bằng đã được Hội đồng Khoa học CareHealth xác thực</span>
-                                        </div>
-                                    </div>
-                                    <button class="inline-flex items-center gap-1 text-primary hover:text-primary-container font-label-md text-label-md font-medium transition-colors" type="button">
-                                        <span class="material-symbols-outlined text-[18px]">add_circle</span>
-                                        <span>Thêm bằng cấp</span>
-                                    </button>
-                                </div>
-                                <div class="flex flex-col gap-3 pt-2">
-                                    <!-- Degree 1 -->
-                                    <div class="p-3.5 rounded-xl bg-surface-container-low flex items-start justify-between gap-3 group hover:bg-surface-container transition-colors">
-                                        <div class="flex items-start gap-3">
-                                            <div class="w-10 h-10 rounded-xl bg-surface-container-lowest text-primary flex items-center justify-center shrink-0 shadow-sm mt-0.5">
-                                                <span class="material-symbols-outlined text-[22px]">workspace_premium</span>
-                                            </div>
-                                            <div class="flex flex-col">
-                                                <div class="flex items-center gap-2">
-                                                    <span class="font-label-md text-label-md font-semibold text-on-surface">Bác sĩ Đa khoa Chính quy</span>
-                                                    <span class="px-2 py-0.5 rounded text-secondary font-label-sm text-label-sm bg-secondary-container/30 font-medium">Tốt nghiệp Giỏi</span>
-                                                </div>
-                                                <span class="font-body-md text-body-md text-on-surface-variant">Đại học Y Dược TP. Hồ Chí Minh</span>
-                                                <span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 flex items-center gap-1">
-                                                    <span class="material-symbols-outlined text-[14px]">calendar_month</span> Niên khóa: 1998 - 2004
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <div class="flex items-center gap-1 shrink-0">
-                                            <button class="p-1.5 text-on-surface-variant hover:text-primary rounded-lg transition-colors" title="Chỉnh sửa" type="button">
-                                                <span class="material-symbols-outlined text-[18px]">edit</span>
-                                            </button>
-                                            <button class="p-1.5 text-on-surface-variant hover:text-error rounded-lg transition-colors" title="Xóa" type="button">
-                                                <span class="material-symbols-outlined text-[18px]">delete</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <!-- Degree 2 -->
-                                    <div class="p-3.5 rounded-xl bg-surface-container-low flex items-start justify-between gap-3 group hover:bg-surface-container transition-colors">
-                                        <div class="flex items-start gap-3">
-                                            <div class="w-10 h-10 rounded-xl bg-surface-container-lowest text-primary flex items-center justify-center shrink-0 shadow-sm mt-0.5">
-                                                <span class="material-symbols-outlined text-[22px]">military_tech</span>
-                                            </div>
-                                            <div class="flex flex-col">
-                                                <div class="flex items-center gap-2">
-                                                    <span class="font-label-md text-label-md font-semibold text-on-surface">Bác sĩ Chuyên Khoa II (Tim Mạch Học)</span>
-                                                    <span class="px-2 py-0.5 rounded text-primary font-label-sm text-label-sm bg-primary-fixed font-medium">Hạng Ưu</span>
-                                                </div>
-                                                <span class="font-body-md text-body-md text-on-surface-variant">Đại học Y Dược TP. Hồ Chí Minh</span>
-                                                <span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 flex items-center gap-1">
-                                                    <span class="material-symbols-outlined text-[14px]">calendar_month</span> Tốt nghiệp: 2014 • Luận văn: Can thiệp tái tưới máu động mạch vành cấp
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <div class="flex items-center gap-1 shrink-0">
-                                            <button class="p-1.5 text-on-surface-variant hover:text-primary rounded-lg transition-colors" title="Chỉnh sửa" type="button">
-                                                <span class="material-symbols-outlined text-[18px]">edit</span>
-                                            </button>
-                                            <button class="p-1.5 text-on-surface-variant hover:text-error rounded-lg transition-colors" title="Xóa" type="button">
-                                                <span class="material-symbols-outlined text-[18px]">delete</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <!-- Degree 3 -->
-                                    <div class="p-3.5 rounded-xl bg-surface-container-low flex items-start justify-between gap-3 group hover:bg-surface-container transition-colors">
-                                        <div class="flex items-start gap-3">
-                                            <div class="w-10 h-10 rounded-xl bg-surface-container-lowest text-secondary flex items-center justify-center shrink-0 shadow-sm mt-0.5">
-                                                <span class="material-symbols-outlined text-[22px]">health_and_safety</span>
-                                            </div>
-                                            <div class="flex flex-col">
-                                                <div class="flex items-center gap-2">
-                                                    <span class="font-label-md text-label-md font-semibold text-on-surface">Chứng chỉ Can thiệp Mạch vành Nâng cao (Fellowship)</span>
-                                                    <span class="px-2 py-0.5 rounded text-secondary font-label-sm text-label-sm bg-secondary-container/30 font-medium">Quốc tế</span>
-                                                </div>
-                                                <span class="font-body-md text-body-md text-on-surface-variant">Singapore National Heart Centre (NHCS)</span>
-                                                <span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 flex items-center gap-1">
-                                                    <span class="material-symbols-outlined text-[14px]">calendar_month</span> Cấp năm 2017 • Thời hạn: Vô thời hạn
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <div class="flex items-center gap-1 shrink-0">
-                                            <button class="p-1.5 text-on-surface-variant hover:text-primary rounded-lg transition-colors" title="Chỉnh sửa" type="button">
-                                                <span class="material-symbols-outlined text-[18px]">edit</span>
-                                            </button>
-                                            <button class="p-1.5 text-on-surface-variant hover:text-error rounded-lg transition-colors" title="Xóa" type="button">
-                                                <span class="material-symbols-outlined text-[18px]">delete</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Section 4: Nơi công tác & Phòng khám -->
+                            <!-- Section 3: Nơi công tác & Phòng khám -->
                             <div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2">
@@ -633,7 +508,7 @@
                                                     <span class="material-symbols-outlined text-status-confirmed text-[20px]">location_on</span>
                                                     <span class="font-label-md text-label-md font-medium">Bệnh viện ĐHYD TP.HCM - 215 Hồng Bàng, Q.5</span>
                                                 </div>
-                                                <a class="font-label-sm text-label-sm underline hover:text-primary-fixed" href="#">Chỉ đường Google Maps</a>
+                                                <a class="font-label-sm text-label-sm underline hover:text-primary-fixed" href="https://www.google.com/maps/search/?api=1&amp;query=University+Medical+Center+Ho+Chi+Minh+City%2C+215+Hong+Bang%2C+District+5%2C+Ho+Chi+Minh+City" rel="noopener noreferrer" target="_blank">Chỉ đường Google Maps</a>
                                             </div>
                                         </div>
                                     </div>
