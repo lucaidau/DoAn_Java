@@ -266,13 +266,11 @@
                             </span>
                         </div>
                         <div class="relative flex rounded-xl shadow-2xs group">
-                            <span class="inline-flex items-center px-3.5 rounded-l-xl border border-r-0 border-gray-200 bg-gray-100/80 text-gray-600 text-xs font-bold select-none">
-                                +84
-                            </span>
-                            <input type="tel" id="reg-phone" required pattern="[0-9]{9}" maxlength="9"
-                                   placeholder="912 345 678"
-                                   class="w-full min-w-0 pl-3 pr-3.5 py-2.5 bg-gray-50/70 border border-gray-200 rounded-r-xl text-sm placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all duration-200">
-                            <input type="hidden" id="reg-phone-value" name="phone">
+                            <input type="tel" id="reg-phone" name="phone" required pattern="0[0-9]{9}" minlength="10" maxlength="10"
+                                   inputmode="numeric"
+                                   oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
+                                   placeholder="0912 345 678"
+                                   class="w-full min-w-0 pl-3.5 pr-3.5 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-sm placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all duration-200">
                         </div>
                     </div>
 
@@ -339,7 +337,7 @@
                             <div class="input-icon-box absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 group-focus-within:text-blue-600 transition-colors duration-200">
                                 <i class="fa-solid fa-lock text-sm"></i>
                             </div>
-                            <input type="password" id="reg-password" name="password" required oninput="handlePasswordInput(this.value)"
+                            <input type="password" id="reg-password" name="password" required minlength="8" maxlength="72" oninput="handlePasswordInput(this.value)"
                                    placeholder="Tạo mật khẩu an toàn"
                                    class="w-full pl-10 pr-10 py-2.5 bg-gray-50/70 border border-gray-200 rounded-xl text-sm placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 transition-all duration-200">
                             <button type="button" onclick="togglePasswordVisibility('reg-password', 'reg-eye-icon')" 
@@ -655,6 +653,13 @@
             const pass = document.getElementById('reg-password').value;
             const confirmPass = document.getElementById('reg-confirm-password').value;
 
+            if (pass.length < 8) {
+                e.preventDefault();
+                showToast('Mật khẩu phải có ít nhất 8 ký tự. Vui lòng nhập lại!', 'error');
+                document.getElementById('reg-password').focus();
+                return;
+            }
+
             if (pass !== confirmPass) {
                 e.preventDefault();
                 showToast('Mật khẩu xác nhận chưa trùng khớp. Vui lòng kiểm tra lại!', 'error');
@@ -665,8 +670,6 @@
             const btnText = document.getElementById('btn-text');
             const btnArrow = document.getElementById('btn-arrow');
 
-            document.getElementById('reg-phone-value').value =
-                `0${document.getElementById('reg-phone').value}`;
             btn.disabled = true;
             btnText.textContent = 'Đang khởi tạo tài khoản...';
             btnArrow.className = 'fa-solid fa-spinner fa-spin text-xs';
