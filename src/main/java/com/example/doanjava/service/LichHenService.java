@@ -13,9 +13,15 @@ import java.time.format.DateTimeParseException;
 import java.util.*;
 @Service
 public class LichHenService {
+    @org.springframework.context.annotation.Configuration(proxyBeanMethods = false)
+    @org.springframework.scheduling.annotation.EnableScheduling
+    public static class LichHenSchedulerConfiguration {
+    }
+
     public enum KetQuaDoiTrangThai {
         CAP_NHAT,
-        TU_DONG_HUY_QUA_HAN
+        TU_DONG_HUY_QUA_HAN,
+        TU_DONG_QUA_HAN
     }
 
     private final LichHenRepository lichHenRepo;
@@ -82,15 +88,30 @@ public class LichHenService {
         return lichHenRepo.timKiem(search == null ? "" : search.trim(), status == null || status.isBlank() ? "ALL" : status, from, to, bacSiIdHienTai(), PageRequest.of(Math.max(0, page - 1), 8, Sort.by("ngayKham").descending().and(Sort.by("id").descending())));
     }
 
+    @Transactional
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 60_000)
+    public void capNhatLichHenQuaHan() {
+        LocalDateTime hienTai = LocalDateTime.now();
+        for (LichHen lich : lichHenRepo.findAll()) {
+            if ("DA_XAC_NHAN".equals(lich.getTrangThai()) && daQuaKhungGio(lich, hienTai)) {
+                lich.setTrangThai("QUA_HAN");
+                lichHenRepo.save(lich);
+            }
+        }
+    }
+
+    @Transactional
     public LichHen chiTiet(Long id) {
         LichHen lich = lichHenRepo.findById(id).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lịch hẹn " + id));
         Long bacSiId = bacSiIdHienTai();
         if (bacSiId != null && (lich.getBacSi() == null || !bacSiId.equals(lich.getBacSi().getId())))
             throw new AccessDeniedException("Không có quyền truy cập lịch hẹn của bác sĩ khác");
+        capNhatQuaHan(lich, LocalDateTime.now());
         return lich;
     }
 
     // Lấy chi tiết lịch hẹn để xem lịch sử khám bệnh (cho phép xem nếu bệnh nhân đó từng khám hoặc đang khám với bác sĩ hiện tại)
+    @Transactional
     public LichHen chiTietXemLichSu(Long id, Long benhNhanHienTaiId) {
         LichHen lich = lichHenRepo.findById(id).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lịch hẹn " + id));
         Long bacSiId = bacSiIdHienTai();
@@ -101,7 +122,15 @@ public class LichHenService {
                 throw new AccessDeniedException("Không có quyền truy cập lịch hẹn này");
             }
         }
+        capNhatQuaHan(lich, LocalDateTime.now());
         return lich;
+    }
+
+    private void capNhatQuaHan(LichHen lich, LocalDateTime hienTai) {
+        if ("DA_XAC_NHAN".equals(lich.getTrangThai()) && daQuaKhungGio(lich, hienTai)) {
+            lich.setTrangThai("QUA_HAN");
+            lichHenRepo.save(lich);
+        }
     }
 
     // Lấy lịch sử khám theo bệnh nhân id, loại trừ lịch hẹn hiện tại
@@ -229,6 +258,20 @@ public class LichHenService {
     public KetQuaDoiTrangThai doiTrangThai(Long id, String hanhDong) {
         LichHen lich = chiTiet(id);
         String hienTai = lich.getTrangThai();
+        if ("batdaukham".equals(hanhDong) && "QUA_HAN".equals(hienTai)) {
+            return KetQuaDoiTrangThai.TU_DONG_QUA_HAN;
+        }
+        if ("batdaukham".equals(hanhDong) && "DA_XAC_NHAN".equals(hienTai)) {
+            LocalDateTime hienTaiLocal = LocalDateTime.now();
+            if (hienTaiLocal.isBefore(thoiDiemBatDau(lich))) {
+                throw new IllegalArgumentException("Chưa thể khám bệnh vì chưa tới khung giờ tiếp nhận của lịch hẹn.");
+            }
+            if (daQuaKhungGio(lich, hienTaiLocal)) {
+                lich.setTrangThai("QUA_HAN");
+                lichHenRepo.save(lich);
+                return KetQuaDoiTrangThai.TU_DONG_QUA_HAN;
+            }
+        }
         if ("duyet".equals(hanhDong) && "CHO_XAC_NHAN".equals(hienTai) && daQuaKhungGio(lich)) {
             lich.setTrangThai("DA_HUY");
             lichHenRepo.save(lich);
@@ -248,15 +291,33 @@ public class LichHenService {
     }
 
     private boolean daQuaKhungGio(LichHen lich) {
+        return daQuaKhungGio(lich, LocalDateTime.now());
+    }
+
+    private boolean daQuaKhungGio(LichHen lich, LocalDateTime hienTai) {
+        return !hienTai.isBefore(thoiDiemKetThuc(lich));
+    }
+
+    public boolean chuaDenKhungGio(LichHen lich) {
+        return LocalDateTime.now().isBefore(thoiDiemBatDau(lich));
+    }
+
+    private LocalDateTime thoiDiemBatDau(LichHen lich) {
+        return thoiDiemKhungGio(lich, 0);
+    }
+
+    private LocalDateTime thoiDiemKetThuc(LichHen lich) {
+        return thoiDiemKhungGio(lich, 8);
+    }
+
+    private LocalDateTime thoiDiemKhungGio(LichHen lich, int viTriGio) {
         String khungGio = lich.getKhungGioKham();
         if (lich.getNgayKham() == null || khungGio == null || !khungGio.matches("\\d{2}:\\d{2} - \\d{2}:\\d{2}")) {
-            throw new IllegalArgumentException("Không thể xác định ngày hoặc khung giờ khám để duyệt lịch");
+            throw new IllegalArgumentException("Không thể xác định ngày hoặc khung giờ khám của lịch hẹn");
         }
 
         try {
-            String gioKetThuc = khungGio.substring(8);
-            LocalDateTime ketThuc = LocalDateTime.of(lich.getNgayKham(), LocalTime.parse(gioKetThuc));
-            return !LocalDateTime.now().isBefore(ketThuc);
+            return LocalDateTime.of(lich.getNgayKham(), LocalTime.parse(khungGio.substring(viTriGio, viTriGio + 5)));
         } catch (DateTimeParseException e) {
             throw new IllegalArgumentException("Khung giờ khám không hợp lệ");
         }
@@ -348,7 +409,7 @@ public class LichHenService {
         BenhNhan bn = chiTiet(id).getBenhNhan();
         if (tienSu != null) bn.setTienSuBenh(tienSu);
         if (giaDinh != null) bn.setTienSuGiaDinh(giaDinh);
-        if (thoiQuen != null) bn.setThoiQuenSinhHoat(thoiQuen);
+        if (thoiQuen != null && !thoiQuen.isBlank()) bn.setThoiQuenSinhHoat(thoiQuen);
         benhNhanRepo.save(bn);
         if (hoanThanh) {
             LichHen lich = chiTiet(id);

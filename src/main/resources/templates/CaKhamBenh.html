@@ -188,6 +188,10 @@
                         <span class="font-semibold text-on-surface" th:text="${'LH-' + lich.id}">
                                 </span>
                     </div>
+                    <span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-lg"
+                          th:text="${#temporals.format(lich.ngayKham, 'dd/MM/yyyy') + ' • ' + lich.khungGioKham}">
+                        Ngày và khung giờ khám
+                    </span>
                     <!-- Live Badge Timer -->
                     <div class="flex items-center gap-1.5 bg-status-confirmed/10 text-status-confirmed px-3 py-1 rounded-full font-label-sm text-label-sm font-semibold ml-1">
                                 <span class="material-symbols-outlined text-[16px] animate-spin" style="animation-duration: 4s;">
@@ -319,52 +323,6 @@
                             </button>
                         </div>
                     </form>
-                    <!-- Medical History Accordion Block -->
-                    <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-3">
-                        <div class="flex items-center gap-2">
-                                    <span class="material-symbols-outlined text-secondary text-[20px]">
-                                        history_edu
-                                    </span>
-                            <span class="font-label-md text-label-md font-semibold text-on-surface">
-                                        Tiền sử bệnh lý &amp; Gia đình
-                                    </span>
-                        </div>
-                        <div class="space-y-2">
-                            <div class="bg-surface-container-low p-2.5 rounded-lg flex items-start gap-2.5">
-                                        <span class="material-symbols-outlined text-status-pending text-[18px] mt-0.5">
-                                            cardiology
-                                        </span>
-                                <div class="flex flex-col text-left">
-                                            <span class="font-label-sm text-label-sm font-semibold text-on-surface" th:text="${'Tiền sử bệnh'}">
-                                            </span>
-                                    <span class="font-body-sm text-body-sm text-on-surface-variant" th:text="${lich.benhNhan.tienSuBenh != null ? lich.benhNhan.tienSuBenh : 'Chưa khai báo'}">
-                                            </span>
-                                </div>
-                            </div>
-                            <div class="bg-surface-container-low p-2.5 rounded-lg flex items-start gap-2.5">
-                                        <span class="material-symbols-outlined text-status-confirmed text-[18px] mt-0.5">
-                                            smoke_free
-                                        </span>
-                                <div class="flex flex-col text-left">
-                                            <span class="font-label-sm text-label-sm font-semibold text-on-surface" th:text="${'Thói quen sinh hoạt'}">
-                                            </span>
-                                    <span class="font-body-sm text-body-sm text-on-surface-variant" th:text="${lich.benhNhan.thoiQuenSinhHoat != null ? lich.benhNhan.thoiQuenSinhHoat : 'Chưa khai báo'}">
-                                            </span>
-                                </div>
-                            </div>
-                            <div class="bg-surface-container-low p-2.5 rounded-lg flex items-start gap-2.5">
-                                        <span class="material-symbols-outlined text-tertiary text-[18px] mt-0.5">
-                                            family_restroom
-                                        </span>
-                                <div class="flex flex-col text-left">
-                                            <span class="font-label-sm text-label-sm font-semibold text-on-surface" th:text="${'Tiền sử gia đình'}">
-                                            </span>
-                                    <span class="font-body-sm text-body-sm text-on-surface-variant" th:text="${lich.benhNhan.tienSuGiaDinh != null ? lich.benhNhan.tienSuGiaDinh : 'Chưa khai báo'}">
-                                            </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                     <!-- Lịch sử khám bệnh trước đây của bệnh nhân -->
                     <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-3">
                         <div class="flex items-center justify-between">
@@ -398,7 +356,7 @@
                     </div>
                     <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-2">
                         <h3 class="font-semibold">
-                            Cập nhật tiền sử bệnh nhân
+                            Tiền sử bệnh &amp; gia đình
                         </h3>
                         <label class="text-xs">
                             Tiền sử bệnh
@@ -409,11 +367,6 @@
                             Tiền sử gia đình
                         </label>
                         <textarea class="p-2 rounded-lg bg-surface-container-low" form="clinicalForm" name="giaDinh" rows="2" th:disabled="${lich.trangThai == 'DA_KHAM'}" th:text="${lich.benhNhan.tienSuGiaDinh}">
-                                </textarea>
-                        <label class="text-xs">
-                            Thói quen sinh hoạt
-                        </label>
-                        <textarea class="p-2 rounded-lg bg-surface-container-low" form="clinicalForm" name="thoiQuen" rows="2" th:disabled="${lich.trangThai == 'DA_KHAM'}" th:text="${lich.benhNhan.thoiQuenSinhHoat}">
                                 </textarea>
                     </div>
                     <!-- Recent Paraclinical Investigation Results -->
