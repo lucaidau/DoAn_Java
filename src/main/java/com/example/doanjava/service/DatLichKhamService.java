@@ -225,6 +225,11 @@ public class DatLichKhamService {
 
     public List<String> khungGioConTrong(
             Map<String, Object> ca) {
+        return khungGioConTrong(ca, null);
+    }
+
+    public List<String> khungGioConTrong(
+            Map<String, Object> ca, Long boQuaLichHenId) {
 
         if (ca == null) {
             return List.of();
@@ -245,24 +250,35 @@ public class DatLichKhamService {
         }
 
         // Kiểm tra tổng số bệnh nhân đã đặt trong cả ca.
+        String dieuKienBoQua = boQuaLichHenId == null ? "" : " AND id <> ?";
+        List<Object> thamSoDem = new ArrayList<>();
+        thamSoDem.add(lichLamViecId);
+        if (boQuaLichHenId != null) {
+            thamSoDem.add(boQuaLichHenId);
+        }
         Integer soDaDat = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM dbo.lich_hen " +
                         "WHERE lich_lam_viec_id = ? " +
-                        "AND trang_thai <> 'DA_HUY'",
+                        "AND trang_thai <> 'DA_HUY'" + dieuKienBoQua,
                 Integer.class,
-                lichLamViecId);
+                thamSoDem.toArray());
 
         if (soDaDat != null && soDaDat >= soLuongToiDa) {
             return List.of();
         }
 
         // Lấy các khung giờ đã được đặt.
+        List<Object> thamSoGio = new ArrayList<>();
+        thamSoGio.add(lichLamViecId);
+        if (boQuaLichHenId != null) {
+            thamSoGio.add(boQuaLichHenId);
+        }
         List<String> gioDaDat = jdbcTemplate.queryForList(
                 "SELECT khung_gio_kham FROM dbo.lich_hen " +
                         "WHERE lich_lam_viec_id = ? " +
-                        "AND trang_thai <> 'DA_HUY'",
+                        "AND trang_thai <> 'DA_HUY'" + dieuKienBoQua,
                 String.class,
-                lichLamViecId);
+                thamSoGio.toArray());
 
         LocalTime batDau = layGio(ca.get("startTime"));
         LocalTime ketThuc = layGio(ca.get("endTime"));
