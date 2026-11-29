@@ -139,6 +139,11 @@ public class HoSoController {
         model.addAttribute("bacSi", bacSi);
 
         model.addAttribute(
+                "dsChuyenKhoa",
+                hoSoService.layDanhSachChuyenKhoa()
+        );
+
+        model.addAttribute(
                 "tenBacSi",
                 bacSi.getHoTen()
         );
@@ -153,6 +158,7 @@ public class HoSoController {
             Authentication authentication,
             @RequestParam("hoTen") String hoTen,
             @RequestParam("hocHamHocVi") String hocHamHocVi,
+            @RequestParam(value = "chuyenKhoaId", required = false) Long chuyenKhoaId,
             @RequestParam("soNamKinhNghiem") Integer soNamKinhNghiem,
             @RequestParam("gioiThieu") String gioiThieu,
             RedirectAttributes thongBao
@@ -164,6 +170,7 @@ public class HoSoController {
                     authentication,
                     hoTen,
                     hocHamHocVi,
+                    chuyenKhoaId,
                     soNamKinhNghiem,
                     gioiThieu
             );
