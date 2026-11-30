@@ -253,17 +253,7 @@
                                             In phiếu hẹn
                                         </span>
                             </button>
-                            <form method="post" th:action="@{/lichhen/{id}/doigio(id=${lich.id})}" th:if="${lich.trangThai == 'CHO_XAC_NHAN' or lich.trangThai == 'DA_XAC_NHAN'}">
-                                <input class="rounded-lg border px-2 py-2 w-36" name="gio" placeholder="08:00 - 08:30" required="required" th:value="${lich.khungGioKham}"/>
-                                <button class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-all" type="submit">
-                                            <span class="material-symbols-outlined text-[18px]">
-                                                edit_calendar
-                                            </span>
-                                    <span>
-                                                Đổi lịch hẹn
-                                            </span>
-                                </button>
-                            </form>
+
                             <form method="post" th:action="@{/lichhen/{id}/tuchoi(id=${lich.id})}" th:if="${lich.trangThai == 'CHO_XAC_NHAN'}">
                                 <button class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-error-container/60 hover:bg-error-container text-error font-label-md text-label-md transition-all" type="submit">
                                     Hủy / Từ chối
