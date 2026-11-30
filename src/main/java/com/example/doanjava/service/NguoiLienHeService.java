@@ -14,13 +14,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Trả lời câu hỏi: "Người dùng này được bắt đầu nhắn tin với những ai?"
- *  - Admin: tìm được mọi bác sĩ / bệnh nhân đang hoạt động.
- *  - Bệnh nhân: các bác sĩ đã có lịch hẹn chưa hủy với mình, cộng với admin (hỗ trợ).
- *  - Bác sĩ: các bệnh nhân đã có lịch hẹn chưa hủy với mình, cộng với admin (hỗ trợ).
- * Danh sách này khớp với quy tắc trong TinNhanService.duocNhanTin.
- */
 @Service
 public class NguoiLienHeService {
 
